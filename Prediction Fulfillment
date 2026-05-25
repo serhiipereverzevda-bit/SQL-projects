@@ -1,0 +1,43 @@
+WITH revenue_data AS(
+    SELECT
+      date,
+      SUM(p.price) AS revenue,
+      NULL AS predict
+     
+  FROM data-analytics-mate.DA.order AS o
+  JOIN data-analytics-mate.DA.product AS p
+  ON o.item_id = p.item_id
+  JOIN data-analytics-mate.DA.session as s
+  ON o.ga_session_id = s.ga_session_id
+  GROUP BY s.date
+
+
+UNION ALL
+
+
+  SELECT date,
+    NULL AS revenue,
+    SUM(predict) AS predict
+      FROM data-analytics-mate.DA.revenue_predict
+GROUP BY date),
+
+
+date_data AS (
+SELECT
+date,
+SUM(revenue) AS revenue,
+SUM(predict) AS predict
+FROM revenue_data
+GROUP BY date
+)
+
+
+
+
+SELECT
+    date,
+  SUM(revenue) OVER (ORDER BY date) as run_revenue,
+  SUM(predict) OVER (ORDER BY date) as run_predict,
+  CASE WHEN SUM(predict) OVER (ORDER BY date) = 0 THEN NULL ELSE SUM(revenue) OVER (ORDER BY date) / SUM(predict) OVER (ORDER BY date) * 100 END AS percent
+FROM date_data
+ORDER BY date
